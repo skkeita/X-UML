@@ -91,6 +91,12 @@ export const SystemIcon = ({ size = 14 }: IconProps) => (
     <path d="M3 9h18" />
   </Svg>
 );
+export const ComponentIcon = ({ size = 14 }: IconProps) => (
+  <Svg size={size}>
+    <rect x="3" y="5" width="18" height="14" rx="1.5" />
+    <path d="M14 8h4v5h-4zM13 9h2M13 12h2" />
+  </Svg>
+);
 export const FrameIcon = ({ size = 14 }: IconProps) => (
   <Svg size={size}>
     <rect x="3" y="3" width="18" height="18" rx="1" />

@@ -26,7 +26,7 @@ interface Props {
 export function RelationGlyph({ kind }: { kind: RelationKind }) {
   const dashed = kind === 'realization' || kind === 'dependency';
   const startX = kind === 'composition' || kind === 'aggregation' ? 16 : 2;
-  const endX = kind === 'inheritance' || kind === 'realization' ? 38 : 46;
+  const endX = kind === 'inheritance' || kind === 'realization' ? 38 : kind === 'provided' ? 36 : kind === 'required' ? 34 : 46;
   return (
     <svg width="48" height="14" viewBox="0 0 48 14" aria-hidden="true" className="shrink-0">
       <line x1={startX} y1={7} x2={endX} y2={7} stroke="currentColor" strokeWidth={1.4} strokeDasharray={dashed ? '4 3' : undefined} />
@@ -36,6 +36,8 @@ export function RelationGlyph({ kind }: { kind: RelationKind }) {
       {(kind === 'directed' || kind === 'dependency') && (
         <path d="M 40 2.5 L 46 7 L 40 11.5" fill="none" stroke="currentColor" strokeWidth={1.4} strokeLinejoin="round" />
       )}
+      {kind === 'provided' && <circle cx={41} cy={7} r={5} fill="none" stroke="currentColor" strokeWidth={1.4} />}
+      {kind === 'required' && <path d="M 41 1.5 A 5.5 5.5 0 0 0 41 12.5" fill="none" stroke="currentColor" strokeWidth={1.4} />}
       {(kind === 'composition' || kind === 'aggregation') && (
         <path
           d="M 2 7 L 9 2.5 L 16 7 L 9 11.5 Z"

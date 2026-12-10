@@ -60,6 +60,7 @@ const FRAME_TAG: Record<DiagramType, string> = {
   context: 'ctx',
   package: 'pkg',
   communication: 'com',
+  component: 'cmp',
 };
 
 /** « <<include>> » s'affiche « «include» ». */
@@ -84,6 +85,69 @@ function markerFor(kind: RelationKind): { start?: string; end?: string } {
   }
 }
 
+/** Icône UML d'un composant (rectangle à deux languettes), 18 × 14 px. */
+function ComponentGlyph({ x, y, stroke, fill }: { x: number; y: number; stroke: string; fill: string }) {
+  return (
+    <g transform={`translate(${x} ${y})`} fill={fill} stroke={stroke} strokeWidth={1.1} data-glyph="component">
+      <rect x={4} y={0} width={14} height={14} rx={1} />
+      <rect x={0} y={3} width={8} height={3} />
+      <rect x={0} y={8} width={8} height={3} />
+    </g>
+  );
+}
+
+export type LabelSide = 'bottom' | 'top' | 'right' | 'left';
+
+/** Côté libre d'une boule pour écrire son nom : celui par lequel aucun lien n'arrive (dessous de préférence). */
+export function ifaceLabelSide(name: string, box: Rect, edges: EdgeGeometry[]): LabelSide {
+  const used = new Set<LabelSide>();
+  const cx = box.x + box.w / 2;
+  const cy = box.y + box.h / 2;
+  for (const e of edges) {
+    const ends: Point[] = [];
+    if (e.relation.from === name && e.points.length) ends.push(e.points[0]);
+    if (e.relation.to === name && e.points.length) ends.push(e.points[e.points.length - 1]);
+    for (const p of ends) {
+      const dx = p.x - cx;
+      const dy = p.y - cy;
+      used.add(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'bottom' : 'top');
+    }
+  }
+  return (['bottom', 'top', 'right', 'left'] as LabelSide[]).find((s) => !used.has(s)) ?? 'bottom';
+}
+
+/** Rayon de la douille (interface requise) autour d'une boule. */
+const SOCKET_GAP = 6;
+
+/**
+ * Interface requise : le trait s'arrête sur une demi-lune (douille) tournée vers la boule.
+ * Si la cible est une boule, la douille l'entoure (assemblage boule + douille) ; sinon elle coiffe l'extrémité.
+ */
+export function socketGeometry(points: Point[], ball: Rect | null): { d: string; arc: string } | null {
+  if (points.length < 2) return null;
+  const P = points[points.length - 1];
+  const Q = points[points.length - 2];
+  const len = Math.hypot(P.x - Q.x, P.y - Q.y) || 1;
+  const dir = { x: (P.x - Q.x) / len, y: (P.y - Q.y) / len };
+  const perp = { x: -dir.y, y: dir.x };
+  const C = ball ? { x: ball.x + ball.w / 2, y: ball.y + ball.h / 2 } : P;
+  const R = ball ? ball.w / 2 + SOCKET_GAP : 7;
+  // Décalage latéral du trait par rapport au centre (ports répartis) : il rejoint la douille, pas le centre.
+  const off = (P.x - C.x) * perp.x + (P.y - C.y) * perp.y;
+  const o = Math.max(-R + 1, Math.min(R - 1, off));
+  const back = Math.sqrt(R * R - o * o);
+  const end = { x: C.x + perp.x * o - dir.x * back, y: C.y + perp.y * o - dir.y * back };
+  const pts = [...points.slice(0, -1), end];
+  // Ne jamais faire reculer le trait au-delà de son avant-dernier point.
+  const before = pts[pts.length - 2];
+  if ((end.x - before.x) * dir.x + (end.y - before.y) * dir.y < 0) pts[pts.length - 1] = before;
+  const d = pts.map((p, i) => `${i ? 'L' : 'M'} ${+p.x.toFixed(2)} ${+p.y.toFixed(2)}`).join(' ');
+  const s = { x: C.x + perp.x * R, y: C.y + perp.y * R };
+  const e = { x: C.x - perp.x * R, y: C.y - perp.y * R };
+  const arc = `M ${+s.x.toFixed(2)} ${+s.y.toFixed(2)} A ${R} ${R} 0 0 1 ${+e.x.toFixed(2)} ${+e.y.toFixed(2)}`;
+  return { d, arc };
+}
+
 function ClassBox({
   node,
   rect,
@@ -92,7 +156,9 @@ function ClassBox({
   highlighted,
   onPointerDown,
   onHandlePointerDown,
+  labelSide = 'bottom',
 }: {
+  labelSide?: LabelSide;
   node: ClassNode;
   rect: Rect;
   theme: SceneTheme;
@@ -188,6 +254,43 @@ function ClassBox({
           </>
         );
       }
+      case 'component': {
+        // Composant UML 2 : rectangle, mot-clé «component» et icône (boîte à deux languettes) en haut à droite.
+        const ix = w - 28;
+        return (
+          <>
+            <rect width={w} height={h} rx={4 * (theme.corner ?? 1)} fill={theme.boxFill} stroke={stroke} strokeWidth={sw} data-shape="component" />
+            <ComponentGlyph x={ix} y={9} stroke={stroke} fill={theme.headerFill} />
+            <text x={w / 2} y={24} textAnchor="middle" {...text} fill={theme.muted} fontSize={11}>
+              «component»
+            </text>
+            <text x={w / 2} y={44} textAnchor="middle" {...text} fontSize={13} fontWeight={700}>
+              {name}
+            </text>
+          </>
+        );
+      }
+      case 'iface':
+        // Interface en notation boule : le cercle est l'élément, le nom est écrit dessous.
+        return (
+          <>
+            <circle cx={w / 2} cy={h / 2} r={w / 2 - 1} fill={theme.boxFill} stroke={stroke} strokeWidth={active ? 2.2 : 1.6} data-shape="iface" />
+            <text
+              x={labelSide === 'right' ? w + 7 : labelSide === 'left' ? -7 : w / 2}
+              y={labelSide === 'bottom' ? h + 15 : labelSide === 'top' ? -7 : h / 2 + 4}
+              textAnchor={labelSide === 'right' ? 'start' : labelSide === 'left' ? 'end' : 'middle'}
+              {...text}
+              fontSize={11.5}
+              fontWeight={600}
+              stroke={theme.bg}
+              strokeWidth={3}
+              paintOrder="stroke"
+              data-label-side={labelSide}
+            >
+              {name}
+            </text>
+          </>
+        );
       case 'note': {
         // Rectangle au coin supérieur droit plié : la notation UML d'un commentaire.
         const f = 12;
@@ -342,6 +445,23 @@ function GroupFrame({
       </g>
     );
   }
+  if (group.kind === 'component') {
+    return (
+      <g data-group={group.name} data-group-kind="component">
+        <rect x={x} y={y} width={w} height={h} rx={4 * (theme.corner ?? 1)} fill={theme.headerFill} fillOpacity={colored ? 0.3 : 0.16} stroke={theme.muted} strokeWidth={1.5} />
+        <ComponentGlyph x={x + w - 28} y={y + 7} stroke={theme.muted} fill={theme.boxFill} />
+        <g {...grab}>
+          <rect x={x} y={y} width={w} height={26} fill="transparent" />
+          <text x={x + 10} y={y + 17} {...text} fontSize={11} fill={theme.muted}>
+            «component»
+          </text>
+          <text x={x + 90} y={y + 17} {...text} fontSize={12.5} fontWeight={700}>
+            {group.title}
+          </text>
+        </g>
+      </g>
+    );
+  }
   const tag = `${FRAME_TAG[group.diagramType ?? 'class']} ${group.title}`;
   const tw = Math.min(tag.length * 7.2 + 22, w);
   return (
@@ -391,6 +511,7 @@ export function DiagramScene({
   const st = diagram.style;
   const base: SceneTheme = st?.corners === 'square' ? { ...theme, corner: 0 } : theme;
   const themeFor = (name: string) => (st?.colors[name] ? tinted(base, st.colors[name]) : base);
+  const ifaceNames = new Set(diagram.classes.filter((c) => c.kind === 'iface').map((c) => c.name));
   const legend = legendBox(diagram, [...Object.values(boxes), ...Object.values(frames)]);
 
   return (
@@ -419,11 +540,14 @@ export function DiagramScene({
 
       {/* Liens sous les boîtes : une boîte déplacée masque proprement les traits qui passent derrière */}
       <g fill="none" stroke={theme.edge} strokeWidth={1.4}>
-        {edges.map(({ relation, d, label, points, inset }, i) => {
+        {edges.map(({ relation, d: rawD, label, points, inset }, i) => {
           // Lien d'une note : simple pointillé discret, sans flèche, non cliquable (il se règle depuis la note).
           const noteLink = relation.via === 'note';
           const m = noteLink ? {} : markerFor(relation.kind);
           const isSelected = selectedEdge === relation.line || !!selectedEdges?.has(relation.line);
+          // Interface requise : trait raccourci + douille (demi-cercle) devant la boule.
+          const socket = relation.kind === 'required' ? socketGeometry(points, ifaceNames.has(relation.to) ? (boxes[relation.to] ?? null) : null) : null;
+          const d = socket?.d ?? rawD;
           return (
             <g
               key={i}
@@ -445,6 +569,7 @@ export function DiagramScene({
                 markerStart={m.start}
                 markerEnd={m.end}
               />
+              {socket && <path d={socket.arc} stroke={isSelected ? theme.accent : undefined} strokeWidth={isSelected ? 2 : 1.6} data-socket="" />}
               {relation.label && (
                 <text
                   x={label.x}
@@ -489,6 +614,7 @@ export function DiagramScene({
               theme={themeFor(c.name)}
               selected={selected === c.name || !!selection?.has(c.name)}
               highlighted={highlighted === c.name}
+              labelSide={c.kind === 'iface' ? ifaceLabelSide(c.name, rect, edges) : undefined}
               onPointerDown={onBoxPointerDown ? (e) => onBoxPointerDown(c.name, e) : undefined}
               onHandlePointerDown={onHandlePointerDown ? (at, e) => onHandlePointerDown(c.name, at, e) : undefined}
             />

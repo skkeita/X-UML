@@ -34,6 +34,8 @@ export function headerHeight(c: ClassNode): number {
 export const displayName = (c: ClassNode): string => c.label ?? c.name;
 
 export const NOTE_LINE = 17;
+/** Diamètre de la boule d'une interface (notation « lollipop »). */
+export const IFACE_D = 24;
 const NOTE_WRAP = 34;
 /** Lignes affichées d'une note : retours à la ligne voulus, puis coupure aux espaces vers 34 caractères. */
 export function noteLines(text: string): string[] {
@@ -65,6 +67,11 @@ export function measureClass(c: ClassNode): Size {
       return { w: Math.max(170, Math.ceil(text.length * 8.6 + 48)), h: 76 };
     case 'package':
       return { w: Math.max(140, Math.ceil(text.length * 8.6 + 40)), h: 74 };
+    case 'component':
+      return { w: Math.max(150, Math.ceil(text.length * 8.4 + 74)), h: 62 };
+    case 'iface':
+      // Boule seule : le nom est écrit dessous, hors de la boîte (les liens touchent le cercle).
+      return { w: IFACE_D, h: IFACE_D };
     case 'note': {
       const lines = noteLines(c.label ?? '');
       const widest = Math.max(0, ...lines.map((l) => l.length));
@@ -112,10 +119,16 @@ const MARGIN = 40;
 const MAX_PER_ROW = 4;
 
 /** Profondeur hiérarchique : 0 = racine, +1 par niveau d'héritage / réalisation. */
-function computeDepths(diagram: Diagram, byDependency = false): Map<string, number> {
+function computeDepths(diagram: Diagram, byDependency = false, components = false): Map<string, number> {
   const parents = new Map<string, string[]>();
   for (const r of diagram.relations) {
-    if (byDependency) {
+    if (components) {
+      // Composants : lecture de haut en bas « qui a besoin » → interface → « qui fournit ».
+      // A -( I et A ..> B : I / B sous A ; A -() I : A sous I (la boule est au-dessus de son fournisseur).
+      if (r.kind === 'provided') parents.set(r.from, [...(parents.get(r.from) ?? []), r.to]);
+      else if (r.kind === 'required' || r.kind === 'dependency' || r.kind === 'directed') parents.set(r.to, [...(parents.get(r.to) ?? []), r.from]);
+      else if (r.kind === 'inheritance' || r.kind === 'realization') parents.set(r.from, [...(parents.get(r.from) ?? []), r.to]);
+    } else if (byDependency) {
       // Paquetages : celui qui dépend est au-dessus de celui dont il dépend (lecture de haut en bas).
       if (r.kind === 'dependency' || r.kind === 'directed') parents.set(r.to, [...(parents.get(r.to) ?? []), r.from]);
     } else if (r.kind === 'inheritance' || r.kind === 'realization') {
@@ -141,7 +154,11 @@ function computeDepths(diagram: Diagram, byDependency = false): Map<string, numb
 
 /** Disposition en couches d'une liste d'éléments : parents en haut, enfants en dessous, lignes centrées. */
 function layeredBlock(diagram: Diagram, nodes: ClassNode[]): { pos: Positions; w: number; h: number } {
-  const depths = computeDepths(diagram, nodes.length > 0 && nodes.every((c) => c.kind === 'package'));
+  const depths = computeDepths(
+    diagram,
+    nodes.length > 0 && nodes.every((c) => c.kind === 'package'),
+    nodes.some((c) => c.kind === 'component' || c.kind === 'iface'),
+  );
   const layers = new Map<number, ClassNode[]>();
   for (const c of nodes) {
     const d = depths.get(c.name) ?? 0;
@@ -168,7 +185,9 @@ function layeredBlock(diagram: Diagram, nodes: ClassNode[]): { pos: Positions; w
         const crosses = (left.has(r.from) && right.has(r.to)) || (left.has(r.to) && right.has(r.from));
         if (crosses) widest = Math.max(widest, r.label.replace(/<<|>>/g, '«').length * 6.7 + 8);
       }
-      return Math.max(H_GAP, Math.ceil(widest + 36));
+      // Le nom d'une boule peut s'écrire à sa droite : on lui laisse la place.
+      const ball = row[i].kind === 'iface' ? displayName(row[i]).length * 7.4 + 40 : 0;
+      return Math.max(H_GAP, Math.ceil(widest + 36), Math.ceil(ball));
     });
   const rowWidth = (row: ClassNode[]) =>
     row.reduce((sum, c) => sum + (sizes.get(c.name)?.w ?? 0), 0) + gapsOf(row).reduce((a, g) => a + g, 0);
@@ -420,7 +439,7 @@ export function sceneFromBoxes(diagram: Diagram, boxes: Record<string, Rect>, an
   const frames = computeFrames(diagram.groups ?? [], boxes);
   const shapes: Record<string, 'ellipse' | 'actor'> = {};
   for (const c of diagram.classes) {
-    if (c.kind === 'usecase') shapes[c.name] = 'ellipse';
+    if (c.kind === 'usecase' || c.kind === 'iface') shapes[c.name] = 'ellipse';
     else if (c.kind === 'actor') shapes[c.name] = 'actor';
   }
   const edges = computeEdges(diagram.relations, { ...boxes, ...frames }, { frames: new Set(Object.keys(frames)), shapes, anchors });

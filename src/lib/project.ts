@@ -29,7 +29,7 @@ export function newBoard(name: string, source = '', positions: Positions = {}, t
   return { id: newBoardId(), name, source, positions, ...(type ? { type } : {}) };
 }
 
-const TYPES: DiagramType[] = ['class', 'usecase', 'context', 'package', 'communication'];
+const TYPES: DiagramType[] = ['class', 'usecase', 'context', 'package', 'communication', 'component'];
 
 const isPoint = (v: unknown): v is Point =>
   typeof v === 'object' && v !== null && Number.isFinite((v as Point).x) && Number.isFinite((v as Point).y);

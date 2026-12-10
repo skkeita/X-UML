@@ -94,6 +94,20 @@ function KindIcon({ kind }: { kind: ElementKind }) {
           <path d="M15 3v5h5" />
         </svg>
       );
+    case 'component':
+      return (
+        <svg {...common}>
+          <rect x="3" y="5" width="18" height="14" rx="1.5" />
+          <path d="M14 8h4v5h-4zM13 9h2M13 12h2" />
+        </svg>
+      );
+    case 'iface':
+      return (
+        <svg {...common}>
+          <circle cx="15" cy="12" r="5" />
+          <path d="M3 12h7" />
+        </svg>
+      );
     case 'object':
       return (
         <svg {...common}>
@@ -378,7 +392,7 @@ export function Inspector(p: Props) {
                   {diagram.groups?.map((g) => (
                     <li key={`${g.name}-${g.line}`} data-group-row={g.title} className="flex items-center gap-1.5">
                       <span className="w-[74px] shrink-0 text-[11px] text-fg-muted">
-                        {g.kind === 'package' ? 'Paquetage' : g.kind === 'system' ? 'Système' : 'Cadre'}
+                        {g.kind === 'package' ? 'Paquetage' : g.kind === 'system' ? 'Système' : g.kind === 'component' ? 'Composant' : 'Cadre'}
                       </span>
                       <CommitInput value={g.title} onCommit={(v) => v.trim() && p.onRenameGroup(g, v)} label={`Titre du groupe ${g.title}`} className={`${FIELD} h-7 text-[13px]`} />
                       <button
@@ -502,7 +516,7 @@ function ElementSheet(p: Props & { node: ClassNode; elements: { name: string; la
   // Conteneurs possibles : paquetages / systèmes existants (groupes, ou éléments qui le deviendront).
   const groups = (diagram.groups ?? []).filter((g) => g.kind !== 'frame' && g.name !== name);
   const containerNodes = diagram.classes.filter(
-    (c) => c.name !== name && (c.kind === 'system' || c.kind === 'package') && !groups.some((g) => g.name === c.name) && vocab.type !== 'context',
+    (c) => c.name !== name && (c.kind === 'system' || c.kind === 'package' || c.kind === 'component') && !groups.some((g) => g.name === c.name) && vocab.type !== 'context',
   );
   const containers = [...groups.map((g) => ({ name: g.name, label: g.title })), ...containerNodes.map((c) => ({ name: c.name, label: displayName(c) }))];
   const currentGroup = groups.find((g) => g.members.includes(name))?.name ?? '';

@@ -102,6 +102,31 @@ export function validate(diagram: Diagram): Issue[] {
     }
   }
 
+  // 7 bis) Diagramme de composants : interfaces fournies / requises cohérentes.
+  const isIface = (n: string) => {
+    const c = byName.get(n);
+    return !!c && (c.kind === 'iface' || c.stereotype === 'interface');
+  };
+  for (const r of rels) {
+    if ((r.kind === 'provided' || r.kind === 'required') && !isIface(r.to) && !(diagram.groups ?? []).some((g) => g.name === r.to)) {
+      const verb = r.kind === 'provided' ? 'fournit' : 'requiert';
+      issues.push({
+        id: `iface-target:${r.line}`,
+        level: 'warning',
+        message: `${label(r.from)} ${verb} ${label(r.to)}, qui n’est pas une interface : visez une interface (iface ou interface).`,
+        elements: [r.from, r.to],
+      });
+    }
+  }
+  for (const c of diagram.classes.filter((x) => x.kind === 'iface')) {
+    const provided = rels.some((r) => r.kind === 'provided' && r.to === c.name) || rels.some((r) => r.kind === 'realization' && r.to === c.name);
+    const required = rels.some((r) => (r.kind === 'required' || r.kind === 'dependency') && r.to === c.name);
+    if (required && !provided)
+      issues.push({ id: `iface-unprovided:${c.name}`, level: 'warning', message: `L’interface ${label(c.name)} est requise mais aucun composant ne la fournit.`, elements: [c.name] });
+    else if (provided && !required && linked.has(c.name))
+      issues.push({ id: `iface-unused:${c.name}`, level: 'info', message: `L’interface ${label(c.name)} est fournie mais aucun composant ne l’utilise.`, elements: [c.name] });
+  }
+
   // 8) Deux éléments affichés sous le même nom (ex. deux acteurs « Client »).
   const byLabel = new Map<string, string[]>();
   for (const c of diagram.classes.filter((x) => x.kind !== 'note')) {

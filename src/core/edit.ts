@@ -289,8 +289,8 @@ function appendLine(source: string, line: string): string {
 }
 
 /** Regroupe des éléments dans un package (dessiné comme un dossier autour d'eux). */
-export function addPackage(source: string, title: string, members: string[], kind: 'package' | 'system' = 'package'): string {
-  const id = toIdent(title || (kind === 'system' ? 'Systeme' : 'Paquetage'));
+export function addPackage(source: string, title: string, members: string[], kind: 'package' | 'system' | 'component' = 'package'): string {
+  const id = toIdent(title || (kind === 'system' ? 'Systeme' : kind === 'component' ? 'Composant' : 'Paquetage'));
   const label = id === title.trim() ? '' : ` "${title.trim()}"`;
   return appendLine(source, `${kind} ${id}${label} : ${members.join(', ')}`);
 }
@@ -301,8 +301,8 @@ export function addDiagramFrame(source: string, type: DiagramType, title: string
   return appendLine(source, `diagram ${type}${t ? ` "${t}"` : ''} : ${members.join(', ')}`);
 }
 
-const DECL_HEAD = /^\s*(?:abstract\s+class|class|interface|enum|actor|usecase|object|system|package|note)\s+([\p{L}_][\p{L}\p{N}_]*)/u;
-const GROUP_LINE = /^(\s*(?:package|system)\s+[\p{L}_][\p{L}\p{N}_]*(?:\s+"[^"]*")?\s*:\s*|\s*diagram\s+\w+(?:\s+"[^"]*")?\s*:\s*)(.+)$/u;
+const DECL_HEAD = /^\s*(?:abstract\s+class|class|interface|enum|actor|usecase|object|system|package|component|iface|note)\s+([\p{L}_][\p{L}\p{N}_]*)/u;
+const GROUP_LINE = /^(\s*(?:package|system|component)\s+[\p{L}_][\p{L}\p{N}_]*(?:\s+"[^"]*")?\s*:\s*|\s*diagram\s+\w+(?:\s+"[^"]*")?\s*:\s*)(.+)$/u;
 
 /**
  * Supprime des éléments du script : leurs déclarations (bloc compris), les liaisons qui les citent,
@@ -497,7 +497,7 @@ export function setLegendVisible(source: string, visible: boolean): string {
  * Dégroupe : le cadre (paquetage, système, cadre de diagramme) disparaît, ses membres restent
  * tels quels, à leur place. Les relations qui visaient le groupe lui-même sont retirées.
  */
-export function ungroup(source: string, group: { name: string; kind: 'package' | 'system' | 'frame'; line: number }): string {
+export function ungroup(source: string, group: { name: string; kind: 'package' | 'system' | 'frame' | 'component'; line: number }): string {
   if (group.kind !== 'frame') return deleteNodes(source, [group.name]);
   const lines = source.split('\n');
   const i = group.line - 1;

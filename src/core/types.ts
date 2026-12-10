@@ -11,7 +11,8 @@ export interface Member {
 }
 
 /** Nature d'un élément du tableau blanc. */
-export type NodeKind = 'class' | 'actor' | 'usecase' | 'object' | 'system' | 'package' | 'note';
+/** component : composant (diagramme de composants) ; iface : interface en notation « boule » (lollipop). */
+export type NodeKind = 'class' | 'actor' | 'usecase' | 'object' | 'system' | 'package' | 'note' | 'component' | 'iface';
 
 export interface ClassNode {
   name: string;
@@ -30,17 +31,18 @@ export interface ClassNode {
 }
 
 /** Types de diagrammes qu'un cadre peut porter (« typer » une sélection). */
-export type DiagramType = 'class' | 'usecase' | 'context' | 'package' | 'communication';
+export type DiagramType = 'class' | 'usecase' | 'context' | 'package' | 'communication' | 'component';
 
 /**
  * Groupe d'éléments, dessiné comme un cadre autour de ses membres :
  *  - package : dossier UML ;
  *  - system  : frontière du système (diagramme de cas d'utilisation) ;
- *  - frame   : cadre de diagramme typé (« uc Gestion des commandes »).
+ *  - frame   : cadre de diagramme typé (« uc Gestion des commandes ») ;
+ *  - component : composant qui en contient d'autres (diagramme de composants).
  */
 export interface Group {
   name: string;
-  kind: 'package' | 'system' | 'frame';
+  kind: 'package' | 'system' | 'frame' | 'component';
   title: string;
   diagramType?: DiagramType;
   members: string[];
@@ -54,7 +56,9 @@ export type RelationKind =
   | 'realization' //  ..|>
   | 'dependency' //   ..>
   | 'composition' //  *--
-  | 'aggregation'; // o--
+  | 'aggregation' //  o--
+  | 'provided' //     -()  A fournit l'interface B (boule)
+  | 'required'; //    -(   A requiert l'interface B (douille)
 
 export interface Relation {
   from: string;

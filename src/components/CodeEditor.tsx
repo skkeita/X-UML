@@ -26,7 +26,7 @@ interface Props {
 
 // Ordre des alternatives = priorité : commentaire, mot-clé, opérateur, visibilité, accolade, nom de type.
 const TOKEN =
-  /(\/\/.*$)|(\b(?:abstract|class|interface|enum|extends|implements|actor|usecase|object|system|package|diagram|color|style|legend|note)\b)|(\*--|(?<!\w)o--|--\|>|\.\.\|>|-->|\.\.>|--)|(^\s*[+\-#~])|([{}])|(\p{Lu}[\p{L}\p{N}_]*)/gu;
+  /(\/\/.*$)|(\b(?:abstract|class|interface|enum|extends|implements|actor|usecase|object|system|package|component|iface|diagram|color|style|legend|note)\b)|(\*--|(?<!\w)o--|--\|>|\.\.\|>|-->|\.\.>|--|-\(\)|-\()|(^\s*[+\-#~])|([{}])|(\p{Lu}[\p{L}\p{N}_]*)/gu;
 
 // Coloration monochrome : la hiérarchie passe par la graisse et le gris, pas par la couleur.
 // Le violet reste réservé à la sélection et au focus ; le rouge, aux erreurs.

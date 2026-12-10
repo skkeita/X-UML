@@ -247,8 +247,14 @@ export const FEATURE_SECTIONS: FeatureSection[] = [
         code: 'actor Client "Client web"\nusecase Payer "Payer en ligne"\nobject ihm : EcranCommande\nsystem Boutique "Boutique en ligne"\npackage Metier "Métier"',
       },
       {
+        title: 'Diagramme de composants',
+        text: 'component : composant (icône UML) ; avec une liste de membres, il en contient d’autres. -() : interface fournie (boule) ; -( : interface requise (douille) ; une boule fournie et requise forme un assemblage. iface déclare une interface en boule avec son nom affiché.',
+        code: 'component Commande "Service Commande"\ncomponent Paiement "Service Paiement"\niface IPaiement "Paiement"\nPaiement -() IPaiement\nCommande -( IPaiement\ncomponent Boutique "Boutique" : Commande, Paiement',
+        tags: 'composant interface fournie requise boule douille lollipop assemblage',
+      },
+      {
         title: 'Groupes et cadres',
-        text: 'Un système ou un paquetage avec une liste de membres est dessiné autour d’eux ; « diagram » encadre une zone comme un diagramme typé (class, usecase, context, package, communication).',
+        text: 'Un système ou un paquetage avec une liste de membres est dessiné autour d’eux ; « diagram » encadre une zone comme un diagramme typé (class, usecase, context, package, communication, component).',
         code: 'system Boutique "Boutique" : Payer, Commander\ndiagram usecase "Ventes" : Client, Payer',
         tags: 'package frontière cadre',
       },

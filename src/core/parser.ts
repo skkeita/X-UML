@@ -43,7 +43,15 @@ import type {
  * Groupes (cadres autour d'éléments existants) :
  *   package Animaux : Chien, Chat        package qui regroupe des classes
  *   system Boutique : Payer, Commander   frontière du système (cas d'utilisation)
- *   diagram usecase "Commandes" : …      cadre de diagramme typé (class, usecase, context, package, communication)
+ *   diagram usecase "Commandes" : …      cadre de diagramme typé (class, usecase, context, package, communication, component)
+ *
+ * Diagramme de composants :
+ *   component Paiement "Service de paiement"   composant (rectangle + icône)
+ *   component Backend "Back-end" : Paiement, Stock   composant qui en contient d'autres
+ *   iface IPaiement "Paiement"           interface en notation boule (facultatif : créée par -() / -( )
+ *   Paiement -() IPaiement               Paiement FOURNIT l'interface (boule)
+ *   Commande -( IPaiement                Commande REQUIERT l'interface (douille) — boule + douille = assemblage
+ *   Commande ..> Stock : <<use>>         dépendance
  *
  * Les classes citées uniquement dans une relation sont créées implicitement.
  * UX : les identifiants acceptent les lettres accentuées (Étudiant, Réservation...).
@@ -53,7 +61,7 @@ import type {
 // L'ordre des alternatives compte : les opérateurs les plus longs d'abord.
 // Multiplicités facultatives entre guillemets : A "1" -- "0..*" B
 export const RELATION = new RegExp(
-  `^(${IDENT})\\s*(?:"([^"]*)"\\s*)?(\\*--|o--|--\\|>|\\.\\.\\|>|-->|\\.\\.>|--)\\s*(?:"([^"]*)"\\s*)?(${IDENT})\\s*(?::\\s*(.+))?$`,
+  `^(${IDENT})\\s*(?:"([^"]*)"\\s*)?(\\*--|o--|--\\|>|\\.\\.\\|>|-->|\\.\\.>|--|-\\(\\)|-\\()\\s*(?:"([^"]*)"\\s*)?(${IDENT})\\s*(?::\\s*(.+))?$`,
   'u',
 );
 
@@ -83,11 +91,11 @@ export function matchRelation(code: string): RelationLine | null {
 
 const LIST = `${IDENT}(?:\\s*,\\s*${IDENT})*`;
 /** actor / usecase / object / system / package (élément simple, libellé facultatif). */
-const ELEMENT = new RegExp(`^(actor|usecase|object|system|package)\\s+(${IDENT})(?:\\s*:\\s*(${IDENT}))?(?:\\s+"([^"]*)")?$`, 'u');
+const ELEMENT = new RegExp(`^(actor|usecase|object|system|package|component|iface)\\s+(${IDENT})(?:\\s*:\\s*(${IDENT}))?(?:\\s+"([^"]*)")?$`, 'u');
 /** package / system avec membres : un groupe dessiné autour d'eux. */
-const GROUP = new RegExp(`^(package|system)\\s+(${IDENT})(?:\\s+"([^"]*)")?\\s*:\\s*(${LIST})$`, 'u');
+const GROUP = new RegExp(`^(package|system|component)\\s+(${IDENT})(?:\\s+"([^"]*)")?\\s*:\\s*(${LIST})$`, 'u');
 /** Cadre de diagramme typé. */
-const FRAME = new RegExp(`^diagram\\s+(class|usecase|context|package|communication)(?:\\s+"([^"]*)")?\\s*:\\s*(${LIST})$`, 'u');
+const FRAME = new RegExp(`^diagram\\s+(class|usecase|context|package|communication|component)(?:\\s+"([^"]*)")?\\s*:\\s*(${LIST})$`, 'u');
 
 /** Couleurs nommées (teintes claires : le texte reste lisible dessus). */
 export const NAMED_COLORS: Record<string, string> = {
@@ -128,6 +136,7 @@ const FRAME_TITLE: Record<DiagramType, string> = {
   context: 'Contexte statique',
   package: 'Paquetages',
   communication: 'Communication',
+  component: 'Composants',
 };
 
 const MEMBER = /^([+\-#~])?\s*(.+)$/;
@@ -140,6 +149,8 @@ export const OPERATORS: Record<string, RelationKind> = {
   '..>': 'dependency',
   '*--': 'composition',
   'o--': 'aggregation',
+  '-()': 'provided',
+  '-(': 'required',
 };
 
 function parseMember(text: string): Member {
@@ -229,7 +240,7 @@ export function parse(source: string): ParseResult {
       const [, kw, name, title, list] = group;
       const members = list.split(',').map((m) => m.trim());
       for (const m of members) ensureClass(m, lineNo, true);
-      groups.push({ name, kind: kw === 'package' ? 'package' : 'system', title: title ?? name, members, line: lineNo });
+      groups.push({ name, kind: kw as 'package' | 'system' | 'component', title: title ?? name, members, line: lineNo });
       continue;
     }
     const frame = FRAME.exec(line);
@@ -294,6 +305,8 @@ export function parse(source: string): ParseResult {
       const node = ensureClass(name, lineNo);
       node.implicit = false;
       node.line = lineNo;
+      // Déclarée comme classe / interface (rectangle) après avoir été citée par « -() » : elle reste un rectangle.
+      if (node.kind === 'iface') delete node.kind;
       const stereotype = stereotypeOf(keyword);
       if (stereotype) node.stereotype = stereotype;
       // Héritage écrit dans le code → liaisons créées automatiquement.
@@ -313,7 +326,9 @@ export function parse(source: string): ParseResult {
     const rel = matchRelation(line);
     if (rel) {
       ensureClass(rel.from, lineNo, true);
-      ensureClass(rel.to, lineNo, true);
+      const target = ensureClass(rel.to, lineNo, true);
+      // « A -() I » / « A -( I » : I, s'il n'est pas déclaré autrement, est une interface en boule.
+      if ((rel.op === '-()' || rel.op === '-(') && target.implicit && !target.kind) target.kind = 'iface';
       relations.push({
         from: rel.from,
         to: rel.to,
