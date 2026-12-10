@@ -13,8 +13,8 @@ import type { Point, Positions } from './types';
 const HEADER = '// X-UML : éléments copiés';
 const POS_PREFIX = '// @positions ';
 
-const DECL_HEAD = /^\s*(?:abstract\s+class|class|interface|enum|actor|usecase|object|system|package|note)\s+([\p{L}_][\p{L}\p{N}_]*)/u;
-const GROUP_LINE = /^\s*(?:(?:package|system)\s+[\p{L}_][\p{L}\p{N}_]*(?:\s+"[^"]*")?|diagram\s+\w+(?:\s+"[^"]*")?)\s*:/u;
+const DECL_HEAD = /^\s*(?:abstract\s+class|class|interface|enum|actor|usecase|object|system|package|component|iface|note)\s+([\p{L}_][\p{L}\p{N}_]*)/u;
+const GROUP_LINE = /^\s*(?:(?:package|system|component)\s+[\p{L}_][\p{L}\p{N}_]*(?:\s+"[^"]*")?|diagram\s+\w+(?:\s+"[^"]*")?)\s*:/u;
 const NOTE_TARGETS = /^(\s*note\s+[\p{L}_][\p{L}\p{N}_]*\s+"(?:[^"\\]|\\.)*")(?:\s*:\s*(.+?))?\s*$/u;
 const COLOR_LINE = /^(\s*colou?r\s+)(.+?)(\s+(?:#[0-9a-fA-F]{3,6}|[a-zA-Zé]+)(?:\s+"[^"]*")?\s*)$/u;
 

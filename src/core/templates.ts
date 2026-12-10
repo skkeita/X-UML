@@ -116,4 +116,33 @@ ctrl --> cmd : 1.3: <<create>>
 diagram communication "Passer une commande" : Client, ihm, ctrl, cmd, stock
 `,
   },
+  {
+    id: 'component',
+    type: 'component',
+    name: 'Composants',
+    label: 'Diagramme de composants',
+    hint: 'Composants, interfaces fournies et requises',
+    source: `// Diagramme de composants — Boutique en ligne
+component Web "Application web"
+component Commande "Service Commande"
+component Paiement "Service Paiement"
+component Stock "Service Stock"
+component Banque "Passerelle bancaire"
+
+// Interfaces : -() fournie (boule), -( requise (douille)
+iface ICommande "Commande"
+iface IPaiement "Paiement"
+iface IStock "Stock"
+
+Commande -() ICommande
+Web -( ICommande
+Paiement -() IPaiement
+Commande -( IPaiement
+Stock -() IStock
+Commande -( IStock
+Paiement ..> Banque : <<use>>
+
+component Boutique "Boutique" : Commande, Paiement, Stock, ICommande, IPaiement, IStock
+`,
+  },
 ];

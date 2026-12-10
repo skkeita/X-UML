@@ -1,6 +1,6 @@
 # X-UML
 
-Éditeur de diagrammes de classes UML **100 % local** : on écrit un script à gauche, le diagramme SVG se dessine à droite.
+Éditeur de diagrammes UML **100 % local** (classes, cas d'utilisation, contexte, paquetages, communication, composants) : on écrit un script à gauche, le diagramme SVG se dessine à droite.
 
 ```bash
 npm install
@@ -26,6 +26,19 @@ A -- B    A *-- B    A o-- B    A ..> B
 
 note N1 "Texte de la note" : Chien, Chat   note rattachée (pointillés)
 ```
+
+### Diagramme de composants
+
+```
+component Paiement "Service de paiement"     composant (icône UML)
+iface IPaiement "Paiement"                   interface en notation boule (facultatif)
+Paiement -() IPaiement                       interface FOURNIE (boule)
+Commande -( IPaiement                        interface REQUISE (douille) → assemblage boule + douille
+Paiement ..> Banque : <<use>>                dépendance
+component Boutique "Boutique" : Commande, Paiement   composant qui en contient d'autres
+```
+
+Un modèle complet est proposé dans le menu « + » (Diagramme de composants). La vérification du modèle signale une interface requise que personne ne fournit.
 
 ## Outils pratiques
 

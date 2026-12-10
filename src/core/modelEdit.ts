@@ -11,14 +11,14 @@ import type { ElementKind } from './vocabulary';
 
 const IDENT_CHARS = /[\p{L}\p{N}_]/u;
 const CLASS_KW: Partial<Record<ElementKind, string>> = { class: 'class', abstract: 'abstract class', interface: 'interface', enum: 'enum' };
-const ELEMENT_KW = ['actor', 'usecase', 'object', 'system', 'package'] as const;
+const ELEMENT_KW = ['actor', 'usecase', 'object', 'system', 'package', 'component', 'iface'] as const;
 const isClassFamily = (k: ElementKind) => k in CLASS_KW;
 
-const DECL_HEAD = /^(\s*)(abstract\s+class|class|interface|enum|actor|usecase|object|system|package)\s+([\p{L}_][\p{L}\p{N}_]*)/u;
+const DECL_HEAD = /^(\s*)(abstract\s+class|class|interface|enum|actor|usecase|object|system|package|component|iface)\s+([\p{L}_][\p{L}\p{N}_]*)/u;
 /** Ligne d'élément simple : actor / usecase / object / system / package (sans liste de membres). */
-const ELEMENT_LINE = /^(\s*)(actor|usecase|object|system|package)\s+([\p{L}_][\p{L}\p{N}_]*)(?:\s*:\s*([\p{L}_][\p{L}\p{N}_]*))?(?:\s+"([^"]*)")?\s*$/u;
+const ELEMENT_LINE = /^(\s*)(actor|usecase|object|system|package|component|iface)\s+([\p{L}_][\p{L}\p{N}_]*)(?:\s*:\s*([\p{L}_][\p{L}\p{N}_]*))?(?:\s+"([^"]*)")?\s*$/u;
 /** Groupe : package / system avec une liste de membres. */
-const GROUP_LINE = /^(\s*)(package|system)\s+([\p{L}_][\p{L}\p{N}_]*)(?:\s+"([^"]*)")?\s*:\s*(.+?)\s*$/u;
+const GROUP_LINE = /^(\s*)(package|system|component)\s+([\p{L}_][\p{L}\p{N}_]*)(?:\s+"([^"]*)")?\s*:\s*(.+?)\s*$/u;
 
 const splitComment = (raw: string): [string, string] => {
   const i = raw.indexOf('//');
@@ -264,7 +264,7 @@ export function setGroupOf(source: string, name: string, group: string | null): 
     if (d) {
       const [code, comment] = splitComment(d.lines[d.idx]);
       const m = ELEMENT_LINE.exec(code);
-      if (m && (m[2] === 'system' || m[2] === 'package')) {
+      if (m && (m[2] === 'system' || m[2] === 'package' || m[2] === 'component')) {
         d.lines[d.idx] = withComment(`${m[1]}${m[2]} ${m[3]}${m[5] ? ` "${m[5]}"` : ''} : ${name}`, comment);
         out = d.lines.join('\n');
       }
@@ -280,7 +280,7 @@ export { ELEMENT_KW };
 /** Groupe tel que le décrit le modèle (paquetage, système, cadre de diagramme). */
 export interface GroupRef {
   name: string;
-  kind: 'package' | 'system' | 'frame';
+  kind: 'package' | 'system' | 'frame' | 'component';
   /** Ligne (1-based) de sa déclaration. */
   line: number;
 }

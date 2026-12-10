@@ -9,7 +9,7 @@ import type { ClassNode, Diagram, DiagramType, NodeKind, Relation, RelationKind 
  */
 
 /** Ce qu'on peut créer : un mot-clé du script (+ variante de classe : abstraite, interface, énumération). */
-export type ElementKind = 'class' | 'abstract' | 'interface' | 'enum' | 'actor' | 'usecase' | 'object' | 'system' | 'package' | 'note';
+export type ElementKind = 'class' | 'abstract' | 'interface' | 'enum' | 'actor' | 'usecase' | 'object' | 'system' | 'package' | 'note' | 'component' | 'iface';
 
 export interface ElementChoice {
   kind: ElementKind;
@@ -50,7 +50,7 @@ export interface Vocabulary {
   /** Les multiplicités ont-elles un sens ici (associations) ? */
   multiplicities: boolean;
   /** Regroupement proposé sur une sélection : package (dossier) ou système (frontière). */
-  group: { kind: 'package' | 'system'; action: string; placeholder: string };
+  group: { kind: 'package' | 'system' | 'component'; action: string; placeholder: string };
 }
 
 const E = (kind: ElementKind, label: string, withArticle: string, hint: string): ElementChoice => ({ kind, label, withArticle, hint });
@@ -66,6 +66,8 @@ export const ELEMENT_LABEL: Record<ElementKind, string> = {
   system: 'Système',
   package: 'Paquetage',
   note: 'Note',
+  component: 'Composant',
+  iface: 'Interface (boule)',
 };
 
 /** « Nom de l’acteur », « Nom du cas d’utilisation »… (champ de saisie à la création). */
@@ -80,6 +82,8 @@ export const NAME_OF: Record<ElementKind, string> = {
   system: 'Nom du système',
   package: 'Nom du paquetage',
   note: 'Texte de la note',
+  component: 'Nom du composant',
+  iface: 'Nom de l’interface',
 };
 
 export const ELEMENT_PLURAL: Record<ElementKind, string> = {
@@ -93,6 +97,8 @@ export const ELEMENT_PLURAL: Record<ElementKind, string> = {
   system: 'Systèmes',
   package: 'Paquetages',
   note: 'Notes',
+  component: 'Composants',
+  iface: 'Interfaces',
 };
 
 const CLASS_RELATIONS: RelationChoice[] = [
@@ -103,6 +109,11 @@ const CLASS_RELATIONS: RelationChoice[] = [
   { id: 'dependency', kind: 'dependency', label: 'Dépendance', hint: 'A utilise B ponctuellement' },
   { id: 'composition', kind: 'composition', label: 'Composition', hint: 'A est composé de B (cycle de vie lié)' },
   { id: 'aggregation', kind: 'aggregation', label: 'Agrégation', hint: 'A regroupe des B (indépendants)' },
+];
+/** Connecteurs propres aux composants : libellés connus même hors d'un diagramme de composants. */
+const COMPONENT_RELATIONS: RelationChoice[] = [
+  { id: 'provided', kind: 'provided', label: 'Interface fournie', hint: 'A fournit l’interface B' },
+  { id: 'required', kind: 'required', label: 'Interface requise', hint: 'A requiert l’interface B' },
 ];
 
 export const VOCABULARIES: Record<DiagramType, Vocabulary> = {
@@ -213,9 +224,35 @@ export const VOCABULARIES: Record<DiagramType, Vocabulary> = {
     multiplicities: false,
     group: { kind: 'package', action: 'Regrouper', placeholder: 'Nom du groupe' },
   },
+  component: {
+    type: 'component',
+    title: 'Diagramme de composants',
+    element: 'composant',
+    elements: 'composants',
+    elementArticle: 'un composant',
+    create: [
+      E('component', 'Composant', 'un composant', 'Partie remplaçable du système (service, module…)'),
+      E('iface', 'Interface', 'une interface', 'Contrat fourni ou requis (notation boule)'),
+      E('package', 'Paquetage', 'un paquetage', 'Regroupement de composants'),
+      E('note', 'Note', 'une note', 'Commentaire rattaché à un ou plusieurs éléments'),
+    ],
+    relations: [
+      { id: 'provided', kind: 'provided', label: 'Interface fournie', hint: 'A fournit (implémente) l’interface B — boule' },
+      { id: 'required', kind: 'required', label: 'Interface requise', hint: 'A a besoin de l’interface B — douille' },
+      { id: 'dependency', kind: 'dependency', label: 'Dépendance', hint: 'A utilise B' },
+      { id: 'use', kind: 'dependency', label: 'Utilisation «use»', hint: 'A utilise l’interface ou le composant B', stereotype: '<<use>>' },
+      { id: 'realization', kind: 'realization', label: 'Réalisation', hint: 'A réalise l’interface B (notation rectangle)' },
+      { id: 'delegate', kind: 'directed', label: 'Délégation «delegate»', hint: 'Le composant A délègue à son composant interne B', stereotype: '<<delegate>>' },
+    ],
+    relation: 'connecteur',
+    relationsLabel: 'Connecteurs',
+    labelPlaceholder: 'libellé',
+    multiplicities: false,
+    group: { kind: 'component', action: 'Regrouper dans un composant', placeholder: 'Nom du composant' },
+  },
 };
 
-export const DIAGRAM_TYPE_ORDER: DiagramType[] = ['class', 'usecase', 'context', 'package', 'communication'];
+export const DIAGRAM_TYPE_ORDER: DiagramType[] = ['class', 'usecase', 'context', 'package', 'communication', 'component'];
 
 /**
  * Type du diagramme : d'abord le choix explicite du tableau, sinon un cadre typé, sinon
@@ -226,6 +263,7 @@ export function inferDiagramType(diagram: Diagram, chosen?: DiagramType): Diagra
   const frame = diagram.groups?.find((g) => g.kind === 'frame' && g.diagramType);
   if (frame?.diagramType) return frame.diagramType;
   const kinds = new Set(diagram.classes.map((c) => c.kind ?? 'class'));
+  if (kinds.has('component') || kinds.has('iface') || diagram.groups?.some((g) => g.kind === 'component')) return 'component';
   if (kinds.has('usecase')) return 'usecase';
   if (kinds.has('object')) return 'communication';
   if (kinds.has('system') && kinds.has('actor')) return 'context';
@@ -250,7 +288,8 @@ export function relationChoiceOf(v: Vocabulary, r: Pick<Relation, 'kind' | 'labe
   return (
     v.relations.find((c) => c.stereotype && c.kind === r.kind && c.stereotype === label) ??
     v.relations.find((c) => !c.stereotype && c.kind === r.kind) ??
-    CLASS_RELATIONS.find((c) => c.kind === r.kind)
+    CLASS_RELATIONS.find((c) => c.kind === r.kind) ??
+    COMPONENT_RELATIONS.find((c) => c.kind === r.kind)
   );
 }
 
@@ -291,6 +330,7 @@ export function targetPhrase(v: Vocabulary): string {
   if (v.type === 'class') return 'la classe cible';
   if (v.type === 'package') return 'le paquetage cible';
   if (v.type === 'communication') return 'le participant cible';
+  if (v.type === 'component') return 'le composant ou l’interface cible';
   return 'l’élément cible';
 }
 

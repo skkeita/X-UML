@@ -23,6 +23,15 @@ export function buildSvg(
   const { edges, frames } = sceneFromBoxes(diagram, boxes, anchors);
   const extra = edges.flatMap((e) => [...e.points, e.label]).map((p) => ({ x: p.x - 30, y: p.y - 10, w: 60, h: 20 }));
   // Un acteur a un nom qui peut déborder de sa boîte : on garde une marge latérale.
+  // Le nom d'une interface (boule) est écrit sous le cercle, hors de sa boîte.
+  for (const c of diagram.classes) {
+    const r = boxes[c.name];
+    if (c.kind === 'iface' && r) {
+      // Le nom peut être écrit sur n'importe quel côté libre : on réserve sa place tout autour.
+      const tw = (c.label ?? c.name).length * 7.2 + 8;
+      extra.push({ x: r.x - tw, y: r.y - 20, w: r.w + 2 * tw, h: r.h + 40 });
+    }
+  }
   const legend = legendBox(diagram, [...Object.values(boxes), ...Object.values(frames)]);
   const b = boundsOf([...Object.values(boxes), ...Object.values(frames), ...extra, ...(legend ? [legend] : [])]) ?? { x: 0, y: 0, w: 200, h: 100 };
   const x = b.x - PADDING;

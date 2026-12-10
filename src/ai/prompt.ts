@@ -26,6 +26,7 @@ const DIAGRAM_LABEL: Record<DiagramType, string> = {
   context: 'diagramme de contexte statique',
   package: 'diagramme de paquetages',
   communication: 'diagramme de communication',
+  component: 'diagramme de composants',
 };
 
 const RELATION_LABEL: Record<RelationKind, string> = {
@@ -36,6 +37,8 @@ const RELATION_LABEL: Record<RelationKind, string> = {
   dependency: 'dépendance',
   composition: 'composition (le tout possède la partie)',
   aggregation: 'agrégation',
+  provided: 'interface fournie (A fournit l’interface B, notation boule)',
+  required: 'interface requise (A a besoin de l’interface B, notation douille)',
 } as Record<RelationKind, string>;
 
 /**

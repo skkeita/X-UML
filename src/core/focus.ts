@@ -14,7 +14,7 @@ import { matchRelation } from './parser';
  * qui reste l'unique source de vérité (sauvegarde, export, annulation).
  */
 
-const DECL = /^(?:abstract\s+class|class|interface|enum|actor|usecase|object|system|package)\s+([\p{L}_][\p{L}\p{N}_]*)/u;
+const DECL = /^(?:abstract\s+class|class|interface|enum|actor|usecase|object|system|package|component|iface)\s+([\p{L}_][\p{L}\p{N}_]*)/u;
 
 const code = (line: string) => line.replace(/\/\/.*$/, '').trim();
 

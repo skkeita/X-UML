@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { ALIGN_MODES, type AlignMode } from '../core/align';
 import { NAMED_COLORS } from '../core/parser';
-import { CloseIcon, CopyIcon, FolderIcon, FrameIcon, NoteIcon, PaletteSmallIcon, PencilIcon, SystemIcon, TrashIcon, UngroupIcon } from './Icons';
+import { CloseIcon, ComponentIcon, CopyIcon, FolderIcon, FrameIcon, NoteIcon, PaletteSmallIcon, PencilIcon, SystemIcon, TrashIcon, UngroupIcon } from './Icons';
 import type { DiagramType, LegendEntry } from '../core/types';
 
 /** Types de diagramme proposés pour « typer » une sélection. */
@@ -11,6 +11,7 @@ export const DIAGRAM_TYPES: { type: DiagramType; label: string; tag: string }[] 
   { type: 'context', label: 'Contexte statique', tag: 'ctx' },
   { type: 'package', label: 'Paquetages', tag: 'pkg' },
   { type: 'communication', label: 'Communication', tag: 'com' },
+  { type: 'component', label: 'Composants', tag: 'cmp' },
 ];
 
 interface Props {
@@ -23,7 +24,7 @@ interface Props {
   names: string[];
   onPackage: (title: string) => void;
   /** La sélection est un groupe (clic sur son titre) : on peut le renommer ou le dégrouper. */
-  frame?: { title: string; kind: 'package' | 'system' | 'frame' };
+  frame?: { title: string; kind: 'package' | 'system' | 'frame' | 'component' };
   onRenameFrame?: (title: string) => void;
   onUngroup?: () => void;
   /** Regroupement proposé (« Regrouper dans un paquetage », « Placer dans un système »). */
@@ -129,7 +130,7 @@ export function SelectionMenu({ x, y, above, boundsW, names, frame, onRenameFram
           {frame && (
             <div className="mb-0.5 flex items-center gap-0.5 border-b border-slate-100 pb-0.5 dark:border-slate-800">
               <span className="min-w-0 max-w-[220px] flex-1 truncate px-2 text-xs font-semibold text-slate-700 dark:text-slate-200" title={frame.title}>
-                <span className="mr-1 inline-flex align-[-2px] text-fg-muted">{frame.kind === 'package' ? <FolderIcon /> : frame.kind === 'system' ? <SystemIcon /> : <FrameIcon />}</span>
+                <span className="mr-1 inline-flex align-[-2px] text-fg-muted">{frame.kind === 'package' ? <FolderIcon /> : frame.kind === 'system' ? <SystemIcon /> : frame.kind === 'component' ? <ComponentIcon /> : <FrameIcon />}</span>
                 {frame.title}
               </span>
               <button
